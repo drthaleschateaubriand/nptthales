@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NPT Calc &middot; Dr. Thales Chateaubriand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0D1117;--bg-card:#161B22;--bg-in:#0D1117;
+  --b:#30363D;--bh:#444C56;
+  --t1:#E6EDF3;--t2:#8B949E;--t3:#6E7681;
+  --ptn:#3B82F6;--ptn-d:rgba(59,130,246,.12);--ptn-m:rgba(59,130,246,.30);
+  --lip:#F59E0B;--lip-d:rgba(245,158,11,.12);--lip-m:rgba(245,158,11,.30);
+  --cho:#10B981;--cho-d:rgba(16,185,129,.12);--cho-m:rgba(16,185,129,.30);
+  --kcal:#A78BFA;--kcal-d:rgba(167,139,250,.12);--kcal-m:rgba(167,139,250,.30);
+  --ok:#10B981;--warn:#F59E0B;--bad:#EF4444;
+  --ok-d:rgba(16,185,129,.15);--warn-d:rgba(245,158,11,.15);--bad-d:rgba(239,68,68,.15);
+  --r:10px;--rs:6px;
+}
+html{font-size:14px}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t1);min-height:100vh;padding:24px 20px 48px}
+.wrap{max-width:1280px;margin:0 auto}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;gap:18px;padding:0 4px 28px;border-bottom:1px solid var(--b);margin-bottom:28px}
+.logo{width:48px;height:48px;background:linear-gradient(135deg,#1D2939,#1a3a5c);border:1px solid var(--bh);border-radius:var(--r);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo svg{width:26px;height:26px}
+.hdr-text h1{font-family:'Syne',sans-serif;font-size:1.25rem;font-weight:800;letter-spacing:.02em;color:var(--t1);line-height:1.2}
+.hdr-text p{font-size:.78rem;color:var(--t2);font-weight:400;letter-spacing:.03em}
+.hdr-badge{margin-left:auto;font-family:'DM Mono',monospace;font-size:.65rem;color:var(--t3);border:1px solid var(--b);border-radius:4px;padding:3px 8px;letter-spacing:.06em;white-space:nowrap}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:1fr 1fr 300px;gap:16px}
+@media(max-width:1100px){.grid{grid-template-columns:1fr 1fr}.col-ref{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px}}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.col-ref{grid-template-columns:1fr}}
+
+/* CARD */
+.card{background:var(--bg-card);border:1px solid var(--b);border-radius:var(--r);padding:20px;animation:fadeUp .25s ease both}
+.card+.card{margin-top:16px}
+.card-title{font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t2);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card-title::before{content:'';display:block;width:3px;height:14px;border-radius:2px;background:var(--bh)}
+
+/* INPUTS */
+.frow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.flbl{font-size:.72rem;font-weight:500;color:var(--t2);width:88px;flex-shrink:0;text-align:right;letter-spacing:.01em}
+input[type=number],select{background:var(--bg-in);border:1px solid var(--b);border-radius:var(--rs);color:var(--t1);font-family:'DM Mono',monospace;font-size:.8rem;padding:7px 10px;width:100%;outline:none;transition:border-color .15s;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{display:none}
+input[type=number]:focus,select:focus{border-color:var(--bh)}
+select{cursor:pointer}
+input.i-ptn{border-color:var(--ptn-m)}input.i-ptn:focus{border-color:var(--ptn);box-shadow:0 0 0 3px rgba(59,130,246,.1)}
+input.i-lip{border-color:var(--lip-m)}input.i-lip:focus{border-color:var(--lip);box-shadow:0 0 0 3px rgba(245,158,11,.1)}
+input.i-kcal{border-color:var(--kcal-m)}input.i-kcal:focus{border-color:var(--kcal);box-shadow:0 0 0 3px rgba(167,139,250,.1)}
+
+/* BADGES */
+.badge{font-family:'DM Mono',monospace;font-size:.78rem;font-weight:500;padding:7px 12px;border-radius:var(--rs);white-space:nowrap;text-align:center;min-width:120px;flex-shrink:0}
+.b-ptn{background:var(--ptn-d);color:var(--ptn);border:1px solid var(--ptn-m)}
+.b-lip{background:var(--lip-d);color:var(--lip);border:1px solid var(--lip-m)}
+.b-kcal{background:var(--kcal-d);color:var(--kcal);border:1px solid var(--kcal-m)}
+.b-neu{background:#1C2128;color:var(--t1);border:1px solid var(--b)}
+
+/* MACRO BLOCKS */
+.mblock{padding:11px 14px;border-radius:var(--rs);border-left:3px solid transparent;display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.mb-kcal{background:var(--kcal-d);border-left-color:var(--kcal)}
+.mb-ptn{background:var(--ptn-d);border-left-color:var(--ptn)}
+.mb-lip{background:var(--lip-d);border-left-color:var(--lip)}
+.mblabel{font-size:.65rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;width:44px;flex-shrink:0}
+.mb-kcal .mblabel{color:var(--kcal)}.mb-ptn .mblabel{color:var(--ptn)}.mb-lip .mblabel{color:var(--lip)}
+.mbunit{font-size:.62rem;color:var(--t3);flex-shrink:0}
+.mblock input{max-width:68px;flex-shrink:0}
+
+/* MACRO TABLE */
+.mtable{width:100%;border-collapse:separate;border-spacing:0 5px}
+.mtable th{font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);padding:0 8px 8px;text-align:center}
+.mtable th:first-child{text-align:left}
+.mtable td{padding:9px 8px;text-align:center;font-family:'DM Mono',monospace;font-size:.8rem}
+.mtable td:first-child{text-align:left;border-radius:var(--rs) 0 0 var(--rs)}
+.mtable td:last-child{border-radius:0 var(--rs) var(--rs) 0}
+.rp td{background:var(--ptn-d);color:#93c5fd}
+.rl td{background:var(--lip-d);color:#fcd34d}
+.rc td{background:var(--cho-d);color:#6ee7b7}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;font-family:'DM Mono',monospace}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+/* ELECTROLYTES */
+.egrid{display:grid;grid-template-columns:1fr 1fr 72px;gap:6px;align-items:end;margin-bottom:10px}
+.elbl{font-size:.7rem;font-weight:600;color:var(--t2);letter-spacing:.03em;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.edot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.eunit{font-size:.6rem;color:var(--t3);font-family:'DM Mono',monospace}
+.ewrap{display:flex;align-items:center;gap:4px}
+.efos{font-family:'DM Mono',monospace;font-size:.75rem;color:var(--t1);background:#1C2128;border:1px solid var(--b);border-radius:var(--rs);padding:7px 8px;text-align:center}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{background:#1C2128;border:1px solid var(--b);border-radius:var(--rs);padding:12px 14px;transition:border-color .2s,background .2s}
+.kpi-name{font-size:.6rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);margin-bottom:6px}
+.kpi-val{font-family:'DM Mono',monospace;font-size:1.4rem;font-weight:500;color:var(--t1);line-height:1}
+.kpi-ref{font-size:.6rem;color:var(--t3);margin-top:5px;font-family:'DM Mono',monospace}
+.kpi.ok{border-color:rgba(16,185,129,.5);background:var(--ok-d)}.kpi.ok .kpi-val{color:var(--ok)}
+.kpi.warn{border-color:rgba(245,158,11,.5);background:var(--warn-d)}.kpi.warn .kpi-val{color:var(--warn)}
+.kpi.bad{border-color:rgba(239,68,68,.5);background:var(--bad-d)}.kpi.bad .kpi-val{color:var(--bad)}
+
+.srow{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#1C2128;border:1px solid var(--b);border-radius:var(--rs);margin-bottom:8px}
+.srow:last-child{margin-bottom:0}
+.slbl{font-size:.7rem;font-weight:500;color:var(--t2);letter-spacing:.03em}
+.sval{font-family:'DM Mono',monospace;font-size:.9rem;color:var(--t1)}
+.vtrow{border-color:var(--bh);background:#1F2937}.vtrow .sval{font-size:1.05rem;font-weight:600}
+
+/* QUICK TABLE — side layout */
+.prog-layout{display:flex;gap:10px;align-items:stretch}
+.prog-btns{display:flex;flex-direction:column;gap:6px;flex-shrink:0;width:58px}
+.prog-table-wrap{flex:1;overflow-x:auto}
+.qtable{width:100%;border-collapse:separate;border-spacing:0 5px}
+.qtable th{font-size:.58rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--t3);padding:2px 8px 8px;text-align:center}
+.qtable td{background:#1C2128;padding:8px;text-align:center;font-family:'DM Mono',monospace;font-size:.72rem;color:var(--t2)}
+.qtable td:first-child{border-radius:var(--rs) 0 0 var(--rs)}
+.qtable td:last-child{border-radius:0 var(--rs) var(--rs) 0}
+.qtable tr.sel td{background:rgba(31,111,235,.22);color:var(--t1);font-weight:600}
+
+/* PCT BUTTONS — vertical on left */
+.pbt{font-family:'DM Mono',monospace;font-size:.72rem;font-weight:700;padding:0 6px;border-radius:6px;border:1px solid var(--b);background:transparent;color:var(--t3);cursor:pointer;transition:all .15s;letter-spacing:.03em;flex:1;display:flex;align-items:center;justify-content:center;min-height:36px}
+.pbt:hover{border-color:var(--bh);color:var(--t1)}
+.pbt.on{background:#1F6FEB;color:#fff;border-color:#388BFD;box-shadow:0 0 0 3px rgba(31,111,235,.2)}
+
+/* TITLE ROW with buttons */
+.title-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.title-row .card-title{margin-bottom:0}
+
+/* REFERENCE */
+.rtable{width:100%;border-collapse:collapse}
+.rtable tr{border-bottom:1px solid var(--b)}
+.rtable tr:last-child{border-bottom:none}
+.rtable td{padding:7px 4px;font-size:.72rem;color:var(--t2)}
+.rtable td:last-child{text-align:right;font-family:'DM Mono',monospace;color:var(--t1)}
+.formula-block{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--b)}
+.formula-block:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.ftitle{font-size:.62rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);margin-bottom:5px}
+.ftext{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--t2);line-height:1.65}
+
+/* BUTTONS */
+.btn{font-family:'DM Sans',sans-serif;font-size:.78rem;font-weight:600;letter-spacing:.03em;padding:10px 24px;border-radius:var(--rs);background:#1F6FEB;color:#fff;border:1px solid #388BFD;cursor:pointer;transition:background .15s,transform .1s}
+.btn:hover{background:#388BFD}.btn:active{transform:scale(.98)}
+.btn-s{font-family:'DM Sans',sans-serif;font-size:.72rem;font-weight:500;padding:8px 14px;border-radius:var(--rs);background:transparent;color:var(--t2);border:1px solid var(--b);cursor:pointer;width:100%;margin-top:10px;transition:border-color .15s,color .15s}
+.btn-s:hover{border-color:var(--bh);color:var(--t1)}
+.btn-full{width:100%;margin-top:10px}
+
+/* PRINT BUTTON */
+.btn-print{font-family:'DM Sans',sans-serif;font-size:.78rem;font-weight:600;letter-spacing:.03em;padding:10px 20px;border-radius:var(--rs);background:transparent;color:var(--t2);border:1px solid var(--b);cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:8px}
+.btn-print:hover{border-color:#388BFD;color:#388BFD;background:rgba(31,111,235,.08)}
+.btn-print svg{width:15px;height:15px;flex-shrink:0}
+
+.warn-banner{font-size:.7rem;color:#93c5fd;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:var(--rs);padding:8px 12px;margin-top:8px;display:none}
+
+/* MICRONUTRIENTS ROW */
+.micro-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:10px 12px;background:rgba(255,255,255,.03);border:1px solid var(--b);border-radius:var(--rs)}
+.micro-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1}
+.micro-field{display:flex;flex-direction:column;align-items:center;gap:3px}
+.micro-lbl{font-size:.6rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--t3)}
+.micro-x{font-size:1rem;color:var(--t3);font-weight:300;padding:0 2px;margin-top:14px}
+.micro-eq{font-size:1rem;color:var(--t3);font-weight:300;padding:0 2px;margin-top:14px}
+.out-micro{font-family:'DM Mono',monospace;font-size:.82rem;font-weight:600;padding:6px 12px;border-radius:var(--rs);background:rgba(56,189,248,.1);color:#38BDF8;border:1px solid rgba(56,189,248,.25);min-width:58px;text-align:center;margin-top:0}
+.sdiv{border:none;border-top:1px solid var(--b);margin:14px 0}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* =============================================
+   PRINT STYLES — A4 otimizado
+   ============================================= */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm 12mm 10mm 12mm;
+  }
+
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+
+  html, body {
+    background: #fff !important;
+    color: #111 !important;
+    font-size: 9px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  .wrap { max-width: 100% !important; }
+
+  /* Header compacto */
+  .hdr {
+    padding: 0 0 8px !important;
+    margin-bottom: 10px !important;
+    border-bottom: 1.5px solid #333 !important;
+  }
+  .logo {
+    width: 32px !important; height: 32px !important;
+    background: #1a3a5c !important;
+    border: 1px solid #444 !important;
+  }
+  .logo svg { width: 18px !important; height: 18px !important; }
+  .hdr-text h1 { font-size: .95rem !important; color: #111 !important; }
+  .hdr-text p  { font-size: .65rem !important; color: #555 !important; }
+  .hdr-badge   { font-size: .6rem !important; color: #555 !important; border-color: #999 !important; }
+  .btn-print   { display: none !important; }
+
+  /* Grid — 3 colunas A4 landscape */
+  .grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr 240px !important;
+    gap: 8px !important;
+  }
+  @media(max-width:1100px) {
+    .col-ref { grid-column: auto !important; display: block !important; }
+  }
+
+  /* Cards */
+  .card {
+    background: #fff !important;
+    border: 1px solid #ccc !important;
+    border-radius: 5px !important;
+    padding: 10px !important;
+    break-inside: avoid !important;
+    animation: none !important;
+    margin-top: 0 !important;
+  }
+  .card + .card { margin-top: 7px !important; }
+
+  .card-title {
+    font-size: .62rem !important;
+    color: #444 !important;
+    margin-bottom: 8px !important;
+  }
+  .card-title::before { background: #555 !important; width: 2px !important; height: 10px !important; }
+
+  /* Inputs & selects — somente leitura visual */
+  input[type=number], select {
+    background: #f5f5f5 !important;
+    color: #111 !important;
+    border: 1px solid #bbb !important;
+    font-size: .72rem !important;
+    padding: 4px 6px !important;
+  }
+  select { -webkit-appearance: none !important; }
+
+  /* Badges */
+  .badge { font-size: .68rem !important; padding: 4px 8px !important; min-width: auto !important; }
+  .b-ptn { background: rgba(59,130,246,.15) !important; color: #1d4ed8 !important; border-color: rgba(59,130,246,.4) !important; }
+  .b-lip { background: rgba(245,158,11,.15) !important; color: #b45309 !important; border-color: rgba(245,158,11,.4) !important; }
+  .b-kcal{ background: rgba(167,139,250,.15) !important; color: #6d28d9 !important; border-color: rgba(167,139,250,.4) !important; }
+  .b-neu { background: #f0f0f0 !important; color: #111 !important; border-color: #ccc !important; }
+
+  /* Macro blocks */
+  .mblock { padding: 6px 8px !important; margin-bottom: 5px !important; }
+  .mb-kcal { background: rgba(167,139,250,.12) !important; border-left-color: #7c3aed !important; }
+  .mb-ptn  { background: rgba(59,130,246,.1)  !important; border-left-color: #2563eb !important; }
+  .mb-lip  { background: rgba(245,158,11,.1)  !important; border-left-color: #d97706 !important; }
+  .mblabel { font-size: .58rem !important; }
+  .mb-kcal .mblabel { color: #6d28d9 !important; }
+  .mb-ptn  .mblabel { color: #1d4ed8 !important; }
+  .mb-lip  .mblabel { color: #b45309 !important; }
+  .mbunit  { font-size: .55rem !important; color: #666 !important; }
+  .mblock input { max-width: 52px !important; }
+
+  /* Macro table */
+  .mtable th { font-size: .56rem !important; color: #555 !important; padding: 0 5px 5px !important; }
+  .mtable td { font-size: .7rem !important; padding: 5px !important; }
+  .rp td { background: rgba(59,130,246,.1) !important; color: #1d4ed8 !important; }
+  .rl td { background: rgba(245,158,11,.1) !important; color: #92400e !important; }
+  .rc td { background: rgba(16,185,129,.1) !important; color: #065f46 !important; }
+  .dot { width: 6px !important; height: 6px !important; }
+  .tag { font-size: .65rem !important; }
+
+  /* Electrolytes */
+  .egrid { gap: 4px !important; margin-bottom: 6px !important; }
+  .elbl  { font-size: .62rem !important; color: #333 !important; }
+  .edot  { width: 5px !important; height: 5px !important; }
+  .eunit { font-size: .55rem !important; color: #666 !important; }
+  .efos  { font-size: .65rem !important; background: #f0f0f0 !important; color: #111 !important; border-color: #bbb !important; padding: 4px 6px !important; }
+
+  /* KPI */
+  .kpi-grid { gap: 6px !important; margin-bottom: 8px !important; }
+  .kpi { padding: 8px 10px !important; background: #f9f9f9 !important; border-color: #ccc !important; }
+  .kpi.ok   { background: rgba(16,185,129,.1) !important; border-color: rgba(16,185,129,.5) !important; }
+  .kpi.warn { background: rgba(245,158,11,.1) !important; border-color: rgba(245,158,11,.5) !important; }
+  .kpi.bad  { background: rgba(239,68,68,.1)  !important; border-color: rgba(239,68,68,.5)  !important; }
+  .kpi-name { font-size: .55rem !important; color: #555 !important; }
+  .kpi-val  { font-size: 1.1rem !important; color: #111 !important; }
+  .kpi.ok   .kpi-val { color: #047857 !important; }
+  .kpi.warn .kpi-val { color: #b45309 !important; }
+  .kpi.bad  .kpi-val { color: #b91c1c !important; }
+  .kpi-ref  { font-size: .52rem !important; color: #888 !important; }
+
+  .srow  { padding: 6px 10px !important; background: #f5f5f5 !important; border-color: #ccc !important; margin-bottom: 4px !important; }
+  .slbl  { font-size: .62rem !important; color: #555 !important; }
+  .sval  { font-size: .78rem !important; color: #111 !important; }
+  .vtrow { background: #e8f0fe !important; border-color: #aaa !important; }
+  .vtrow .sval { font-size: .88rem !important; }
+
+  /* Progression table */
+  .pbt { min-height: 26px !important; font-size: .62rem !important; }
+  .pbt.on { background: #1F6FEB !important; color: #fff !important; border-color: #2563eb !important; }
+  .prog-btns { width: 44px !important; }
+  .qtable th { font-size: .52rem !important; padding: 1px 5px 5px !important; }
+  .qtable td { font-size: .64rem !important; padding: 5px !important; background: #f5f5f5 !important; color: #333 !important; }
+  .qtable tr.sel td { background: rgba(31,111,235,.18) !important; color: #111 !important; }
+
+  /* Micro rows */
+  .micro-row  { background: #f9f9f9 !important; border-color: #ccc !important; padding: 6px 8px !important; margin-bottom: 6px !important; }
+  .micro-lbl  { font-size: .55rem !important; color: #555 !important; }
+  .micro-x, .micro-eq { font-size: .8rem !important; color: #888 !important; margin-top: 10px !important; }
+  .out-micro  { font-size: .7rem !important; background: rgba(56,189,248,.1) !important; color: #0369a1 !important; border-color: rgba(56,189,248,.3) !important; padding: 4px 8px !important; }
+  .micro-field input { max-width: 44px !important; }
+
+  /* Reference tables */
+  .rtable td { font-size: .65rem !important; padding: 4px 3px !important; color: #333 !important; }
+  .rtable td:last-child { color: #111 !important; }
+  .rtable tr { border-bottom-color: #ddd !important; }
+
+  /* Formula blocks */
+  .formula-block { margin-bottom: 8px !important; padding-bottom: 8px !important; border-bottom-color: #ddd !important; }
+  .ftitle { font-size: .56rem !important; color: #666 !important; }
+  .ftext  { font-size: .62rem !important; color: #333 !important; }
+
+  /* Hide action buttons */
+  #btn-copy-rx, #btn-copy-sel, .btn-s { display: none !important; }
+
+  /* Divider */
+  .sdiv { border-top-color: #ddd !important; margin: 8px 0 !important; }
+
+  /* Warn banner */
+  .warn-banner { font-size: .6rem !important; }
+
+  /* col-ref layout */
+  .col-ref { display: flex !important; flex-direction: column !important; gap: 8px !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hdr">
+  <div class="logo">
+    <svg viewBox="0 0 28 28" fill="none">
+      <rect x="12" y="2" width="4" height="24" rx="2" fill="#3B82F6"/>
+      <rect x="2" y="12" width="24" height="4" rx="2" fill="#3B82F6"/>
+      <circle cx="14" cy="14" r="4" fill="#0D1117" stroke="#3B82F6" stroke-width="1.5"/>
+    </svg>
+  </div>
+  <div class="hdr-text">
+    <h1>Dr. Thales Chateaubriand</h1>
+    <p>Calculadora Avan&ccedil;ada de Nutri&ccedil;&atilde;o Parenteral Total</p>
+  </div>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+    <button class="btn-print" id="btn-print" onclick="window.print()" title="Imprimir / Salvar PDF">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 6 2 18 2 18 9"/>
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+        <rect x="6" y="14" width="12" height="8"/>
+      </svg>
+      Imprimir / PDF
+    </button>
+    <div class="hdr-badge">NPT &middot; v2.1</div>
+  </div>
+</header>
+
+<div class="grid">
+
+  <!-- COL 1 -->
+  <div class="col-params">
+    <div class="card">
+      <div class="card-title">Par&acirc;metros Gerais</div>
+      <div class="frow" style="margin-bottom:14px">
+        <span class="flbl">Peso (kg)</span>
+        <input type="number" id="peso" value="80">
+      </div>
+      <div class="mblock mb-kcal">
+        <span class="mblabel">Kcal</span>
+        <input type="number" id="kcal-kg" class="i-kcal" value="25">
+        <span class="mbunit">kcal/kg</span>
+        <div class="badge b-kcal" id="kcal-d" style="margin-left:auto">2000 kcal/d</div>
+      </div>
+      <div class="mblock mb-ptn">
+        <span class="mblabel">PTN</span>
+        <input type="number" id="ptn-kg" class="i-ptn" value="2">
+        <span class="mbunit">g/kg</span>
+        <div class="badge b-ptn" id="ptn-d" style="margin-left:auto">160 g/d</div>
+      </div>
+      <div class="mblock mb-lip">
+        <span class="mblabel">LIP</span>
+        <input type="number" id="lip-kg" class="i-lip" value="1">
+        <span class="mbunit">g/kg</span>
+        <div class="badge b-lip" id="lip-d" style="margin-left:auto">80 g/d</div>
+      </div>
+      <hr class="sdiv">
+      <div class="frow">
+        <span class="flbl">gua (ml/kg)</span>
+        <input type="number" id="agua-kg" value="30">
+        <div class="badge b-neu" id="agua-d">2400 ml/d</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Eletr&oacute;litos &amp; Oligoelementos</div>
+
+      <div class="egrid">
+        <div><div class="elbl"><span class="edot" style="background:#60A5FA"></span>S&oacute;dio (Na)</div>
+          <div class="ewrap"><input type="number" id="na-kg" value="1" step="0.1"><span class="eunit">mEq/kg</span></div></div>
+        <select id="na-source"><option value="1.7">NaCl 10%</option><option value="3.4">NaCl 20%</option><option value="2">Acetato Na</option></select>
+        <div class="ewrap"><input type="number" id="na-ml" step="0.1"><span class="eunit">ml</span></div>
+      </div>
+
+      <div class="egrid">
+        <div><div class="elbl"><span class="edot" style="background:#C084FC"></span>Pot&aacute;ssio (K)</div>
+          <div class="ewrap"><input type="number" id="k-kg" value="1" step="0.1"><span class="eunit">mEq/kg</span></div></div>
+        <select id="k-source"><option value="2.6">KCl 19.4%</option><option value="2">Acetato K</option></select>
+        <div class="ewrap"><input type="number" id="k-ml" step="0.1"><span class="eunit">ml</span></div>
+      </div>
+
+      <div class="egrid">
+        <div><div class="elbl"><span class="edot" style="background:#34D399"></span>C&aacute;lcio (Ca)</div>
+          <div class="ewrap"><input type="number" id="ca-dia" value="15" step="1"><span class="eunit">mEq/d</span></div></div>
+        <select id="ca-source"><option value="0.5">Gluc. Ca 10%</option></select>
+        <div class="ewrap"><input type="number" id="ca-ml" step="0.1"><span class="eunit">ml</span></div>
+      </div>
+
+      <div class="egrid">
+        <div><div class="elbl"><span class="edot" style="background:#F472B6"></span>Magn&eacute;sio (Mg)</div>
+          <div class="ewrap"><input type="number" id="mg-dia" value="15" step="1"><span class="eunit">mEq/d</span></div></div>
+        <select id="mg-source"><option value="0.81">Sulf. Mg 10%</option><option value="4">Sulf. Mg 50%</option></select>
+        <div class="ewrap"><input type="number" id="mg-ml" step="0.1"><span class="eunit">ml</span></div>
+      </div>
+
+      <div class="egrid">
+        <div><div class="elbl"><span class="edot" style="background:#FBBF24"></span>F&oacute;sforo (P)</div>
+          <div class="ewrap"><input type="number" id="fosfato-l" value="10" step="1"><span class="eunit">mMol/L</span></div></div>
+        <select id="fosfato-source"><option value="2">Fosfato Org&acirc;nico</option><option value="fosf-k">Fosfato de K</option></select>
+        <div class="efos" id="fosfato-ml">12.0 ml</div>
+      </div>
+
+      <div class="warn-banner" id="fosf-k-warning">K ajustado: compensando o pot&aacute;ssio fornecido pelo Fosfato de Pot&aacute;ssio.</div>
+    </div>
+
+    <!-- MICRONUTRIENTES -->
+    <div class="card" style="margin-top:16px">
+      <div class="card-title">Micronutrientes</div>
+
+      <div class="micro-row">
+        <div class="elbl" style="min-width:120px"><span class="edot" style="background:#38BDF8"></span>Multivitam&iacute;nico</div>
+        <div class="micro-controls">
+          <div class="micro-field">
+            <span class="micro-lbl">N&ordm; amp</span>
+            <div class="ewrap"><input type="number" id="mv-amp" value="1" min="0" step="1" style="max-width:52px"></div>
+          </div>
+          <span class="micro-x">&times;</span>
+          <div class="micro-field">
+            <span class="micro-lbl">ml/amp</span>
+            <div class="ewrap"><input type="number" id="mv-amp-ml" value="5" min="1" step="1" style="max-width:52px"></div>
+          </div>
+          <span class="micro-eq">=</span>
+          <div class="micro-field">
+            <span class="micro-lbl">Total</span>
+            <div class="out-micro" id="mv-ml-out">5 ml</div>
+          </div>
+        </div>
+        <input type="hidden" id="mv-ml" value="5">
+      </div>
+
+      <div class="micro-row" style="margin-bottom:0">
+        <div class="elbl" style="min-width:120px"><span class="edot" style="background:#A3E635"></span>Oligoelementos</div>
+        <div class="micro-controls">
+          <div class="micro-field">
+            <span class="micro-lbl">N&ordm; amp</span>
+            <div class="ewrap"><input type="number" id="ol-amp" value="1" min="0" step="1" style="max-width:52px"></div>
+          </div>
+          <span class="micro-x">&times;</span>
+          <div class="micro-field">
+            <span class="micro-lbl">ml/amp</span>
+            <div class="ewrap"><input type="number" id="ol-amp-ml" value="5" min="1" step="1" style="max-width:52px"></div>
+          </div>
+          <span class="micro-eq">=</span>
+          <div class="micro-field">
+            <span class="micro-lbl">Total</span>
+            <div class="out-micro" id="ol-ml-out">5 ml</div>
+          </div>
+        </div>
+        <input type="hidden" id="ol-ml" value="5">
+      </div>
+    </div>
+
+    <div style="margin-top:16px;display:flex;gap:10px">
+      <button class="btn" id="btn-copy-rx">Copiar Prescri&ccedil;&atilde;o</button>
+    </div>
+  </div>
+
+  <!-- COL 2 -->
+  <div class="col-output">
+    <div class="card">
+      <div class="card-title">Composi&ccedil;&atilde;o Macronutrientes</div>
+      <table class="mtable">
+        <thead><tr><th>Componente</th><th>g</th><th>ml</th><th>kcal</th><th>%</th></tr></thead>
+        <tbody>
+          <tr class="rp">
+            <td><div class="tag"><span class="dot" style="background:var(--ptn)"></span>AA 10%</div></td>
+            <td id="ptn-g">160.0</td><td id="ptn-ml">1600.0</td><td id="ptn-kcal">640.0</td><td id="ptn-perc">32.0%</td>
+          </tr>
+          <tr class="rl">
+            <td><div class="tag"><span class="dot" style="background:var(--lip)"></span>Lip&iacute;dios 20%</div></td>
+            <td id="lip-g">80.0</td><td id="lip-ml">400.0</td><td id="lip-kcal">800.0</td><td id="lip-perc">40.0%</td>
+          </tr>
+          <tr class="rc">
+            <td><div class="tag"><span class="dot" style="background:var(--cho)"></span>Glicose 50%</div></td>
+            <td id="cho-g">164.7</td><td id="cho-ml">329.4</td><td id="cho-kcal">560.0</td><td id="cho-perc">28.0%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">&Iacute;ndices de Qualidade</div>
+      <div class="kpi-grid">
+        <div class="kpi" id="kpi-vig"><div class="kpi-name">VIG (mg/kg/min)</div><div class="kpi-val" id="vig">1.43</div><div class="kpi-ref">Ideal: 3 &ndash; 5</div></div>
+        <div class="kpi" id="kpi-kn"><div class="kpi-name">Kcal n&atilde;o-ptn / g N</div><div class="kpi-val" id="kcal-nptn-gn">53.1</div><div class="kpi-ref">Ideal: 80 &ndash; 120</div></div>
+        <div class="kpi" id="kpi-osmo"><div class="kpi-name">Osmolaridade (mOsm/L)</div><div class="kpi-val" id="osmolaridade">1861</div><div class="kpi-ref">&lt;900 para acesso perif&eacute;rico</div></div>
+        <div class="kpi" id="kpi-cap"><div class="kpi-name">[Ca] &times; [P] (mEq/L)</div><div class="kpi-val" id="ca-p-compat">0</div><div class="kpi-ref">Ideal: &lt;250</div></div>
+      </div>
+      <div class="srow"><span class="slbl">&Aacute;gua Destilada</span><span class="sval" id="agua-destilada">0.0 ml</span></div>
+      <div class="srow vtrow"><span class="slbl">Volume Total</span><span class="sval" id="volume-total">2400.0 ml</span></div>
+    </div>
+
+    <div class="card">
+      <div class="title-row">
+        <div class="card-title" style="margin-bottom:0">Tabela de Progress&atilde;o</div>
+      </div>
+      <div class="prog-layout">
+        <div class="prog-btns" id="pct-btns">
+          <button class="pbt" data-p="0.25">25%</button>
+          <button class="pbt" data-p="0.50">50%</button>
+          <button class="pbt" data-p="0.75">75%</button>
+          <button class="pbt on" data-p="1.00">100%</button>
+        </div>
+        <div class="prog-table-wrap">
+          <table class="qtable">
+            <thead>
+              <tr>
+                <th style="color:#93c5fd">PTN g</th><th style="color:#93c5fd">PTN ml</th>
+                <th style="color:#fcd34d">LIP g</th><th style="color:#fcd34d">LIP ml</th>
+                <th style="color:#6ee7b7">CHO g</th><th style="color:#6ee7b7">CHO ml</th>
+              </tr>
+            </thead>
+            <tbody id="qtbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <button class="btn btn-full" id="btn-copy-sel">Copiar Prescri&ccedil;&atilde;o da Meta Selecionada</button>
+    </div>
+  </div>
+
+  <!-- COL 3 -->
+  <div class="col-ref">
+    <div class="card">
+      <div class="card-title">Recomenda&ccedil;&otilde;es</div>
+      <table class="rtable">
+        <tr><td>S&oacute;dio (Na)</td><td>1 &ndash; 2 mEq/kg</td></tr>
+        <tr><td>Pot&aacute;ssio (K)</td><td>1 &ndash; 2 mEq/kg</td></tr>
+        <tr><td>Cloro (Cl)</td><td>30 &ndash; 60 mEq/L</td></tr>
+        <tr><td>C&aacute;lcio (Ca)</td><td>10 &ndash; 15 mEq/d</td></tr>
+        <tr><td>F&oacute;sforo (P)</td><td>10 &ndash; 15 mMol/L</td></tr>
+        <tr><td>Magn&eacute;sio (Mg)</td><td>10 &ndash; 30 mEq/d</td></tr>
+      </table>
+      <hr class="sdiv">
+      <div class="card-title" style="margin-bottom:10px">Solu&ccedil;&otilde;es Comerciais</div>
+      <table class="rtable">
+        <tr><td>Amino&aacute;cidos 10%</td><td>10 g/100 mL</td></tr>
+        <tr><td>Glicose 50%</td><td>3.4 kcal/g</td></tr>
+        <tr><td>Lip&iacute;dios 20%</td><td>20 g/100 mL</td></tr>
+        <tr><td>NaCl 10%</td><td>1.7 mEq/ml</td></tr>
+        <tr><td>NaCl 20%</td><td>3.4 mEq/ml</td></tr>
+        <tr><td>KCl 19.4%</td><td>2.6 mEq/ml</td></tr>
+        <tr><td>Sulf. Mg 10%</td><td>0.81 mEq/ml</td></tr>
+        <tr><td>Sulf. Mg 50%</td><td>4 mEq/ml</td></tr>
+        <tr><td>Fosfato de K</td><td>2 mEq K + 2 mMol/ml</td></tr>
+        <tr><td>Acetato Na</td><td>2 mEq/ml</td></tr>
+        <tr><td>Acetato K</td><td>2 mEq/ml</td></tr>
+        <tr><td>Fosfato Org&acirc;nico</td><td>2 mMol/ml</td></tr>
+        <tr><td>Gluc. Ca 10%</td><td>0.5 mEq/ml</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">F&oacute;rmulas de Refer&ecirc;ncia</div>
+      <div class="formula-block"><div class="ftitle">VIG (mg/kg/min)</div><div class="ftext">(Glic. total (g) x 1000) / (Peso x 1440)</div></div>
+      <div class="formula-block"><div class="ftitle">Kcal nao-ptn / g N</div><div class="ftext">(kcal LIP + kcal CHO) / (g PTN / 6.25)</div></div>
+      <div class="formula-block"><div class="ftitle">Compatibilidade Ca x P</div><div class="ftext">[Ca mEq/L] = Ca (mEq) / Vol (L)<br>[P mEq/L] = P (mMol/L) x 2<br>Resultado = [Ca] x [P]</div></div>
+      <div class="formula-block"><div class="ftitle">Osmolaridade (mOsm/L)</div><div class="ftext">Osmoles totais / Vol (L)<br><span style="color:var(--t3);font-size:.62rem">AA*10 + Glic*5 + Na*2 + K*2 + Ca*1.5 + Mg*1 + P*2</span></div></div>
+    </div>
+  </div>
+
+</div><!-- /grid -->
+</div><!-- /wrap -->
+
+<script>
+(function() {
+  'use strict';
+
+  var SEL_PCT = 1.00;
+  var DATA    = {};
+
+  var $ = function(id) { return document.getElementById(id); };
+
+  var el = {
+    peso: $('peso'), kcalKg: $('kcal-kg'), ptnKg: $('ptn-kg'), lipKg: $('lip-kg'), aguaKg: $('agua-kg'),
+    naKg: $('na-kg'), kKg: $('k-kg'), caDia: $('ca-dia'), mgDia: $('mg-dia'), fosfatoL: $('fosfato-l'),
+    naMl: $('na-ml'), kMl: $('k-ml'), caMl: $('ca-ml'), mgMl: $('mg-ml'),
+    naSource: $('na-source'), kSource: $('k-source'), caSource: $('ca-source'),
+    mgSource: $('mg-source'), fosfatoSource: $('fosfato-source'),
+    kcalD: $('kcal-d'), ptnD: $('ptn-d'), lipD: $('lip-d'), aguaD: $('agua-d'),
+    ptnG: $('ptn-g'), ptnMl: $('ptn-ml'), ptnKcal: $('ptn-kcal'), ptnPerc: $('ptn-perc'),
+    lipG: $('lip-g'), lipMl: $('lip-ml'), lipKcal: $('lip-kcal'), lipPerc: $('lip-perc'),
+    choG: $('cho-g'), choMl: $('cho-ml'), choKcal: $('cho-kcal'), choPerc: $('cho-perc'),
+    fosfatoMl: $('fosfato-ml'), vig: $('vig'), kn: $('kcal-nptn-gn'),
+    osmo: $('osmolaridade'), cap: $('ca-p-compat'),
+    aguaDest: $('agua-destilada'), volTotal: $('volume-total'),
+    qtbody: $('qtbody'), warnBanner: $('fosf-k-warning'),
+    mvMl: $('mv-ml'), olMl: $('ol-ml'),
+    mvAmp: $('mv-amp'), mvAmpMl: $('mv-amp-ml'),
+    olAmp: $('ol-amp'), olAmpMl: $('ol-amp-ml'),
+    btnRx: $('btn-copy-rx'), btnSel: $('btn-copy-sel'),
+    kpiVig: $('kpi-vig'), kpiKn: $('kpi-kn'), kpiOsmo: $('kpi-osmo'), kpiCap: $('kpi-cap')
+  };
+
+  function f(v, d) {
+    if (d === undefined) d = 1;
+    return (parseFloat(v) || 0).toFixed(d);
+  }
+  function r0(v) { return Math.round(parseFloat(v) || 0); }
+  function fbr(v, d) {
+    if (d === undefined) d = 1;
+    return f(v, d).replace('.', ',');
+  }
+
+  function setKpi(card, val, lo, imin, imax, hi) {
+    card.classList.remove('ok', 'warn', 'bad');
+    if (val < lo || val > hi) card.classList.add('bad');
+    else if (val < imin || val > imax) card.classList.add('warn');
+    else card.classList.add('ok');
+  }
+
+  var pbtns = document.querySelectorAll('.pbt');
+  pbtns.forEach(function(b) {
+    b.addEventListener('click', function() {
+      pbtns.forEach(function(x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      SEL_PCT = parseFloat(b.getAttribute('data-p'));
+      buildTable();
+    });
+  });
+
+  function updateMicro(prefix) {
+    var nAmp  = parseFloat(document.getElementById(prefix + '-amp').value)    || 0;
+    var mlAmp = parseFloat(document.getElementById(prefix + '-amp-ml').value) || 0;
+    var total = nAmp * mlAmp;
+    document.getElementById(prefix + '-ml').value       = total;
+    document.getElementById(prefix + '-ml-out').textContent = total.toFixed(1) + ' ml';
+    calc(prefix + '-ml');
+  }
+
+  ['mv','ol'].forEach(function(prefix) {
+    ['amp','amp-ml'].forEach(function(suffix) {
+      var inp = document.getElementById(prefix + '-' + suffix);
+      if (inp) inp.addEventListener('input', function() { updateMicro(prefix); });
+    });
+  });
+
+  function buildTable() {
+    var d = DATA;
+    if (!d.totalPtnG) return;
+    var pcts = [0.25, 0.50, 0.75, 1.00];
+    var rows = '';
+    pcts.forEach(function(p) {
+      var sel = (p === SEL_PCT) ? ' sel' : '';
+      rows += '<tr class="' + sel + '">';
+      rows += '<td>' + f(d.totalPtnG * p) + '</td>';
+      rows += '<td>' + f(d.ptnMl * p) + '</td>';
+      rows += '<td>' + f(d.totalLipG * p) + '</td>';
+      rows += '<td>' + f(d.lipMl * p) + '</td>';
+      rows += '<td>' + f(d.totalChoG * p) + '</td>';
+      rows += '<td>' + f(d.choMl * p) + '</td>';
+      rows += '</tr>';
+    });
+    el.qtbody.innerHTML = rows;
+  }
+
+  function calc(srcId) {
+    var peso   = parseFloat(el.peso.value)   || 0;
+    var kcalKg = parseFloat(el.kcalKg.value) || 0;
+    var ptnKg  = parseFloat(el.ptnKg.value)  || 0;
+    var lipKg  = parseFloat(el.lipKg.value)  || 0;
+    var aguaKg = parseFloat(el.aguaKg.value) || 0;
+
+    var metaH  = aguaKg * peso;
+    var volFin = metaH;
+    var volL   = volFin > 0 ? volFin / 1000 : 0;
+
+    var totalKcal = peso * kcalKg;
+    var totalPtnG = peso * ptnKg;
+    var totalLipG = peso * lipKg;
+
+    var ptnKcal = totalPtnG * 4;
+    var lipKcal = totalLipG * 10;
+    var choKcal = totalKcal > 0 ? totalKcal - ptnKcal - lipKcal : 0;
+    var totalChoG = choKcal > 0 ? choKcal / 3.4 : 0;
+
+    var ptnMl = totalPtnG * 10;
+    var lipMl = totalLipG * 5;
+    var choMl = totalChoG * 2;
+    var macroMl = ptnMl + lipMl + choMl;
+
+    var ev = {};
+    var elecs = {
+      na: { unit: 'kg',  inp: el.naKg,  mlEl: el.naMl,  srcEl: el.naSource },
+      k:  { unit: 'kg',  inp: el.kKg,   mlEl: el.kMl,   srcEl: el.kSource },
+      ca: { unit: 'dia', inp: el.caDia, mlEl: el.caMl,  srcEl: el.caSource },
+      mg: { unit: 'dia', inp: el.mgDia, mlEl: el.mgMl,  srcEl: el.mgSource }
+    };
+
+    var keys = ['na', 'k', 'ca', 'mg'];
+    keys.forEach(function(key) {
+      var cfg  = elecs[key];
+      var srcC = parseFloat(cfg.srcEl.value) || 0;
+      var uv, mv, tm;
+      if (srcId && srcId === cfg.mlEl.id) {
+        mv = parseFloat(cfg.mlEl.value) || 0;
+        tm = mv * srcC;
+        uv = (cfg.unit === 'kg' && peso > 0) ? tm / peso : tm;
+        cfg.inp.value = f(uv, 2);
+      } else {
+        uv = parseFloat(cfg.inp.value) || 0;
+        tm = (cfg.unit === 'kg') ? uv * peso : uv;
+        mv = srcC > 0 ? tm / srcC : 0;
+        cfg.mlEl.value = f(mv, 1);
+      }
+      ev[key] = { ml: mv, totalMeq: tm };
+    });
+
+    var pL    = parseFloat(el.fosfatoL.value) || 0;
+    var pSrc  = el.fosfatoSource.value;
+    var pSrcC = pSrc === 'fosf-k' ? 2 : (parseFloat(pSrc) || 0);
+    var pTotMmol = pL * volL;
+    var pMl   = pSrcC > 0 ? pTotMmol / pSrcC : 0;
+    el.fosfatoMl.textContent = f(pMl, 1) + ' ml';
+    ev.fosfato = { ml: pMl, totalMeq: pTotMmol };
+
+    el.warnBanner.style.display = 'none';
+    if (pSrc === 'fosf-k') {
+      var kByP  = pTotMmol;
+      var kNeed = (parseFloat(el.kKg.value) || 0) * peso;
+      var kAdd  = kNeed - kByP;
+      var kSrcC = parseFloat(el.kSource.value) || 0;
+      var kMlC  = kSrcC > 0 && kAdd > 0 ? kAdd / kSrcC : 0;
+      el.kMl.value = f(kMlC, 1);
+      ev.k.ml = kMlC;
+      el.warnBanner.style.display = 'block';
+    }
+
+    var elecMl = 0;
+    ['na','k','ca','mg','fosfato'].forEach(function(k) { elecMl += ev[k].ml; });
+    var mvMl = parseFloat(el.mvMl.value) || 0;
+    var olMl = parseFloat(el.olMl.value) || 0;
+    var aguaDest = volFin - (macroMl + elecMl + mvMl + olMl);
+
+    var kcalNP = lipKcal + choKcal;
+    var gN     = totalPtnG / 6.25;
+    var ratio  = gN > 0 ? kcalNP / gN : 0;
+    var vig    = peso > 0 ? (totalChoG * 1000) / (peso * 1440) : 0;
+
+    var kVal   = (parseFloat(el.kKg.value) || 0) * peso;
+    var osmoles = (totalPtnG * 10) + (totalChoG * 5) +
+                  (ev.na.totalMeq * 2) + (kVal * 2) +
+                  (ev.ca.totalMeq * 1.5) + (ev.mg.totalMeq) + (pTotMmol * 2);
+    var osmo   = volL > 0 ? osmoles / volL : 0;
+    var caML   = volL > 0 ? ev.ca.totalMeq / volL : 0;
+    var pML    = volL > 0 ? pTotMmol / volL : 0;
+    var caP    = caML * (pML * 2);
+
+    el.kcalD.textContent  = f(totalKcal, 0) + ' kcal/d';
+    el.ptnD.textContent   = f(totalPtnG, 0) + ' g/d';
+    el.lipD.textContent   = f(totalLipG, 0) + ' g/d';
+    el.aguaD.textContent  = f(metaH, 0) + ' ml/d';
+
+    el.ptnG.textContent    = f(totalPtnG);  el.ptnMl.textContent   = f(ptnMl);
+    el.ptnKcal.textContent = f(ptnKcal);    el.ptnPerc.textContent = f(totalKcal > 0 ? (ptnKcal / totalKcal) * 100 : 0) + '%';
+    el.lipG.textContent    = f(totalLipG);  el.lipMl.textContent   = f(lipMl);
+    el.lipKcal.textContent = f(lipKcal);    el.lipPerc.textContent = f(totalKcal > 0 ? (lipKcal / totalKcal) * 100 : 0) + '%';
+    el.choG.textContent    = f(totalChoG);  el.choMl.textContent   = f(choMl);
+    el.choKcal.textContent = f(choKcal, 0); el.choPerc.textContent = f(totalKcal > 0 ? (choKcal / totalKcal) * 100 : 0) + '%';
+
+    el.vig.textContent          = f(vig, 2);
+    el.kn.textContent           = f(ratio, 1);
+    el.osmo.textContent         = f(osmo, 0);
+    el.cap.textContent          = f(caP, 0);
+    el.aguaDest.textContent     = f(aguaDest, 1) + ' ml';
+    el.aguaDest.style.color     = aguaDest < 0 ? 'var(--bad)' : 'var(--t1)';
+    el.volTotal.textContent     = f(volFin, 1) + ' ml';
+
+    setKpi(el.kpiVig,  vig,   2.5, 3,  5,   6);
+    setKpi(el.kpiKn,   ratio, 70,  80, 120, 130);
+    el.kpiOsmo.classList.remove('ok','warn','bad'); el.kpiOsmo.classList.add(osmo  > 900 ? 'bad' : 'ok');
+    el.kpiCap.classList.remove('ok','warn','bad');  el.kpiCap.classList.add(caP >= 250 ? 'bad' : 'ok');
+
+    DATA = {
+      peso: peso, kcalKg: kcalKg, ptnKg: ptnKg, lipKg: lipKg, aguaKg: aguaKg,
+      totalKcal: totalKcal, totalPtnG: totalPtnG, totalLipG: totalLipG, totalChoG: totalChoG,
+      ptnMl: ptnMl, lipMl: lipMl, choMl: choMl, macroMl: macroMl,
+      ptnKcal: ptnKcal, lipKcal: lipKcal, choKcal: choKcal,
+      naMl: parseFloat(el.naMl.value) || 0,
+      kMl:  parseFloat(el.kMl.value)  || 0,
+      caMl: parseFloat(el.caMl.value) || 0,
+      mgMl: parseFloat(el.mgMl.value) || 0,
+      fosfatoMl: pMl, elecMl: elecMl,
+      aguaDest: aguaDest, volFin: volFin, metaH: metaH,
+      vig: vig, ratio: ratio, osmo: osmo, caP: caP,
+      mvMl: mvMl, olMl: olMl
+    };
+
+    buildTable();
+  }
+
+  function genRx() {
+    var d   = DATA;
+    var p   = SEL_PCT;
+    var pct = Math.round(p * 100);
+
+    var nL  = el.naSource.options[el.naSource.selectedIndex].text;
+    var kL  = el.kSource.options[el.kSource.selectedIndex].text;
+    var cL  = el.caSource.options[el.caSource.selectedIndex].text;
+    var mL  = el.mgSource.options[el.mgSource.selectedIndex].text;
+    var pL  = el.fosfatoSource.options[el.fosfatoSource.selectedIndex].text;
+
+    var sPtnG    = d.totalPtnG  * p;
+    var sLipG    = d.totalLipG  * p;
+    var sChoG    = d.totalChoG  * p;
+    var sPtnMl   = d.ptnMl      * p;
+    var sLipMl   = d.lipMl      * p;
+    var sChoMl   = d.choMl      * p;
+    var sPtnKcal = d.ptnKcal    * p;
+    var sLipKcal = d.lipKcal    * p;
+    var sChoKcal = d.choKcal    * p;
+    var sTotKcal = sPtnKcal + sLipKcal + sChoKcal;
+    var sMacroMl = sPtnMl + sLipMl + sChoMl;
+
+    var sNaMl   = d.naMl      * p;
+    var sKMl    = d.kMl       * p;
+    var sCaMl   = d.caMl      * p;
+    var sMgMl   = d.mgMl      * p;
+    var sFosMl  = d.fosfatoMl * p;
+    var sElecMl = sNaMl + sKMl + sCaMl + sMgMl + sFosMl;
+
+    var sMvMl    = d.mvMl || 0;
+    var sOlMl    = d.olMl || 0;
+    var sMvAmp   = parseFloat(el.mvAmp ? el.mvAmp.value : 1) || 1;
+    var sMvAmpMl = parseFloat(el.mvAmpMl ? el.mvAmpMl.value : 5) || 5;
+    var sOlAmp   = parseFloat(el.olAmp ? el.olAmp.value : 1) || 1;
+    var sOlAmpMl = parseFloat(el.olAmpMl ? el.olAmpMl.value : 5) || 5;
+    var sMicroMl = sMvMl + sOlMl;
+
+    var sMetaVol  = d.metaH * p;
+    var sVolTotal = sMacroMl + sElecMl + sMicroMl;
+    var sAguaDest = sMetaVol - (sMacroMl + sElecMl + sMicroMl);
+    var sVolFinal = sMacroMl + sElecMl + sMicroMl + (sAguaDest > 0 ? sAguaDest : 0);
+    var sDiff     = sVolFinal - sMetaVol;
+    var sDiffTxt  = (sDiff >= 0 ? '+' : '') + r0(sDiff) + ' ml';
+    var sBic      = (sVolFinal / 24).toFixed(1);
+
+    var sugest = sAguaDest < 0
+      ? 'Reduzir glicose proporcionalmente para ajuste fino de volume.'
+      : 'Volume dentro da meta terapeutica.';
+
+    function dot(label, value, width) {
+      width = width || 46;
+      var dots = '';
+      var total = width - label.length - value.length;
+      for (var i = 0; i < total; i++) dots += '.';
+      return label + dots + value;
+    }
+
+    var DIV_EQ = ''; var DIV_DA = '';
+    for (var i = 0; i < 46; i++) { DIV_EQ += '='; DIV_DA += '-'; }
+
+    var lines = [
+      DIV_EQ,
+      'PRESCRICAO DE NUTRICAO PARENTERAL TOTAL (NPT)',
+      DIV_EQ,
+      'Paciente: ' + d.peso + ' kg',
+      DIV_EQ,
+      '',
+      '1) META TERAPEUTICA',
+      DIV_DA,
+      dot('Kcal alvo', r0(d.totalKcal) + ' kcal/dia (' + d.kcalKg + ' kcal/kg)'),
+      dot('Proteina alvo', r0(d.totalPtnG) + ' g/dia (' + fbr(d.ptnKg) + ' g/kg)'),
+      dot('Lipidio alvo', r0(d.totalLipG) + ' g/dia (' + fbr(d.lipKg) + ' g/kg)'),
+      dot('Volume total alvo', r0(d.metaH) + ' ml/dia'),
+      '',
+      '2) OFERTA ATUAL (' + pct + '% DA META)',
+      DIV_DA,
+      dot('Proteina ofertada', r0(sPtnG) + ' g'),
+      dot('Lipidio ofertado', r0(sLipG) + ' g'),
+      dot('Glicose ofertada', fbr(sChoG, 1) + ' g'),
+      dot('Kcal totais estimadas', r0(sTotKcal) + ' kcal'),
+      '',
+      '3) COMPOSICAO DA BOLSA',
+      DIV_EQ,
+      'A) MACRONUTRIENTES',
+      DIV_DA,
+      dot('Aminoacidos 10%', r0(sPtnMl) + ' ml  (' + r0(sPtnG) + ' g)'),
+      dot('Lipidios 20%', r0(sLipMl) + ' ml  (' + r0(sLipG) + ' g)'),
+      dot('Glicose 50%', r0(sChoMl) + ' ml  (' + r0(sChoG) + ' g)'),
+      dot('Subtotal macronutrientes', r0(sMacroMl) + ' ml'),
+      '',
+      'B) ELETROLITOS E ADITIVOS',
+      DIV_DA,
+      dot(nL, fbr(sNaMl, 1) + ' ml'),
+      dot(kL, fbr(sKMl, 1) + ' ml'),
+      dot(cL, fbr(sCaMl, 1) + ' ml'),
+      dot(mL, fbr(sMgMl, 1) + ' ml'),
+      dot(pL, fbr(sFosMl, 1) + ' ml'),
+      dot('Subtotal eletrolitos', r0(sElecMl) + ' ml'),
+      '',
+      'C) MICRONUTRIENTES',
+      DIV_DA,
+      dot('Multivitaminico parenteral', sMvAmp + ' amp x ' + sMvAmpMl + ' ml = ' + r0(sMvMl) + ' ml'),
+      dot('Oligoelementos', sOlAmp + ' amp x ' + sOlAmpMl + ' ml = ' + r0(sOlMl) + ' ml'),
+      dot('Subtotal micronutrientes', r0(sMicroMl) + ' ml'),
+      '',
+      '4) VOLUME FINAL DA BOLSA',
+      DIV_EQ,
+      dot('Macronutrientes', r0(sMacroMl) + ' ml'),
+      dot('Eletrolitos', r0(sElecMl) + ' ml'),
+      dot('Micronutrientes', r0(sMicroMl) + ' ml'),
+      dot('Agua destilada', (sAguaDest > 0 ? r0(sAguaDest) : '0') + ' ml'),
+      DIV_DA,
+      dot('VOLUME TOTAL', r0(sVolFinal) + ' ml / 24h'),
+      dot('Infusao em BIC', sBic + ' ml/h'),
+      dot('Meta de volume', r0(sMetaVol) + ' ml'),
+      dot('Diferenca', sDiffTxt),
+      'Sugestao de ajuste:',
+      sugest,
+      '',
+      '5) INDICES DE SEGURANCA METABOLICA',
+      DIV_EQ,
+      dot('VIG', fbr(d.vig, 2) + ' mg/kg/min'),
+      dot('Relacao kcal nao proteica/N', r0(d.ratio)),
+      dot('Produto Ca x P', r0(d.caP)),
+      dot('Osmolaridade estimada', r0(d.osmo) + ' mOsm/L'),
+      'Referencias:',
+      dot('VIG ideal', '3-5 mg/kg/min'),
+      dot('NPC:N ideal', '80-120'),
+      dot('Ca x P', '< 250'),
+      dot('Osmolaridade periferica', '< 900 mOsm/L')
+    ];
+
+    return lines.join('\n');
+  }
+
+  function copyText(text, btn, ok, orig) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:absolute;left:-9999px;top:0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); btn.textContent = ok; } catch(e) {}
+    document.body.removeChild(ta);
+    setTimeout(function() { btn.textContent = orig; }, 2000);
+  }
+
+  document.querySelectorAll('input, select').forEach(function(inp) {
+    inp.addEventListener('input', function(e) { calc(e.target.id); });
+  });
+
+  el.btnRx.addEventListener('click', function() {
+    copyText(genRx(), el.btnRx, 'Copiado!', 'Copiar Prescricao');
+  });
+  el.btnSel.addEventListener('click', function() {
+    copyText(genRx(), el.btnSel, 'Copiado!', 'Copiar Prescricao da Meta Selecionada');
+  });
+
+  calc(null);
+
+})();
+</script>
+</body>
+</html>
